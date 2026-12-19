@@ -91,7 +91,7 @@ alt-shift-9 = ['move-node-to-workspace 9', 'exec-and-forget sketchybar --trigger
 
 # extras
 alt-shift-s = 'exec-and-forget screencapture -i -c'
-alt-shift-b = 'exec-and-forget ~/.local/bin/rawmax toggle'   # brightness: max ⇄ indoor
+alt-shift-b = 'exec-and-forget ~/.extra/bin/rawmax toggle'   # brightness: max ⇄ indoor
 alt-shift-semicolon = 'mode service'
 
 [mode.service.binding]

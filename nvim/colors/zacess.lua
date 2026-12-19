@@ -1,0 +1,62 @@
+-- Zacess High Contrast Dark — same palette as Ghostty/tmux/bar. Transparent background.
+vim.cmd("highlight clear")
+vim.g.colors_name = "zacess"
+local c = {
+  fg = "#ffffff", fg2 = "#e0e0e0", muted = "#b3b3b3", comment = "#8a8a8a", dim = "#5a5a5a",
+  line = "#2e2e2e", surface = "#141414", surface2 = "#1f1f1f", surface3 = "#2a2a2a", sel = "#0a2552",
+  yellow = "#f5c400", yellow2 = "#ffe08a", red = "#ff9e94", green = "#26f444", blue = "#8fd0ff",
+  magenta = "#f2a6ff", cyan = "#00f4e0", black = "#000000",
+}
+_G.zacess = c
+for name, spec in pairs({
+  Normal = { fg = c.fg }, NormalNC = { fg = c.fg }, NormalFloat = { fg = c.fg }, FloatBorder = { fg = c.dim },
+  FloatTitle = { fg = c.yellow, bold = true }, CursorLine = { bg = c.surface }, CursorLineNr = { fg = c.yellow, bold = true },
+  LineNr = { fg = c.dim }, SignColumn = {}, Folded = { fg = c.muted, bg = c.surface }, WinSeparator = { fg = c.line },
+  StatusLine = { fg = c.fg }, StatusLineNC = { fg = c.comment }, WinBar = { fg = c.muted }, WinBarNC = { fg = c.dim },
+  TabLineFill = {}, Visual = { bg = c.sel }, Search = { fg = c.black, bg = c.yellow2 },
+  IncSearch = { fg = c.black, bg = c.yellow }, CurSearch = { fg = c.black, bg = c.yellow },
+  MatchParen = { fg = c.yellow, bold = true, underline = true },
+  Pmenu = { fg = c.fg2, bg = c.surface }, PmenuSel = { bg = c.sel, bold = true }, PmenuThumb = { bg = c.dim },
+  NonText = { fg = c.line }, Whitespace = { fg = c.line }, EndOfBuffer = { fg = c.black }, Title = { fg = c.yellow, bold = true },
+  ErrorMsg = { fg = c.red, bold = true }, WarningMsg = { fg = c.yellow }, MoreMsg = { fg = c.green }, Directory = { fg = c.blue },
+  Comment = { fg = c.comment, italic = true }, Constant = { fg = c.magenta }, String = { fg = c.green }, Number = { fg = c.magenta },
+  Boolean = { fg = c.magenta, bold = true }, Identifier = { fg = c.fg }, Function = { fg = c.blue },
+  Statement = { fg = c.red, bold = true }, Keyword = { fg = c.red, bold = true }, Operator = { fg = c.red },
+  PreProc = { fg = c.red }, Macro = { fg = c.cyan }, Type = { fg = c.yellow }, Special = { fg = c.cyan },
+  Delimiter = { fg = c.muted }, Todo = { fg = c.black, bg = c.yellow, bold = true },
+  Added = { fg = c.green }, Removed = { fg = c.red }, Changed = { fg = c.yellow },
+  ["@variable"] = { fg = c.fg }, ["@variable.builtin"] = { fg = c.magenta, italic = true },
+  ["@variable.parameter"] = { fg = c.fg2, italic = true }, ["@variable.member"] = { fg = c.blue }, ["@property"] = { fg = c.blue },
+  ["@module"] = { fg = c.yellow }, ["@string.escape"] = { fg = c.cyan }, ["@function.macro"] = { fg = c.cyan },
+  ["@constructor"] = { fg = c.yellow }, ["@type.builtin"] = { fg = c.yellow, italic = true }, ["@attribute"] = { fg = c.cyan },
+  ["@punctuation"] = { fg = c.muted }, ["@markup.heading"] = { fg = c.yellow, bold = true },
+  ["@markup.link"] = { fg = c.blue, underline = true }, ["@markup.raw"] = { fg = c.green },
+  ["@lsp.type.lifetime"] = { fg = c.magenta, italic = true },
+  DiagnosticError = { fg = c.red }, DiagnosticWarn = { fg = c.yellow }, DiagnosticInfo = { fg = c.blue }, DiagnosticHint = { fg = c.cyan },
+  DiagnosticUnderlineError = { undercurl = true, sp = c.red }, DiagnosticUnderlineWarn = { undercurl = true, sp = c.yellow },
+  DiagnosticUnderlineInfo = { undercurl = true, sp = c.blue }, DiagnosticUnderlineHint = { undercurl = true, sp = c.cyan },
+  DiagnosticVirtualTextError = { fg = c.red, italic = true }, DiagnosticVirtualTextWarn = { fg = c.yellow, italic = true },
+  LspInlayHint = { fg = c.dim, italic = true }, LspReferenceText = { bg = c.surface3 }, LspReferenceRead = { bg = c.surface3 },
+  LspReferenceWrite = { bg = c.surface3, underline = true },
+  DiffAdd = { bg = "#0b2e12" }, DiffDelete = { fg = "#5a2a26", bg = "#2a0f0d" }, DiffChange = { bg = "#14233a" },
+  DiffText = { bg = "#1f3d66", bold = true },
+  GitSignsAdd = { fg = c.green }, GitSignsChange = { fg = c.yellow }, GitSignsDelete = { fg = c.red },
+  GitSignsCurrentLineBlame = { fg = c.dim, italic = true },
+  BlinkCmpMenu = { link = "Pmenu" }, BlinkCmpMenuBorder = { fg = c.dim }, BlinkCmpMenuSelection = { link = "PmenuSel" },
+  BlinkCmpDocBorder = { fg = c.dim }, BlinkCmpLabelMatch = { fg = c.yellow, bold = true }, BlinkCmpSignatureHelpBorder = { fg = c.dim },
+  SnacksPickerMatch = { fg = c.yellow, bold = true }, SnacksPickerDir = { fg = c.comment }, SnacksPickerBorder = { fg = c.dim },
+  SnacksPickerTitle = { fg = c.black, bg = c.yellow, bold = true }, SnacksPickerPrompt = { fg = c.yellow },
+  SnacksPickerPathHidden = { fg = c.comment }, SnacksPickerPathIgnored = { fg = "#6e6e6e", italic = true },
+  SnacksPickerTree = { fg = c.line }, SnacksPickerDirectory = { fg = c.blue, bold = true },
+  SnacksIndent = { fg = "#1c1c1c" }, SnacksIndentScope = { fg = c.dim },
+  SnacksDashboardHeader = { fg = c.yellow, bold = true }, SnacksDashboardKey = { fg = c.yellow, bold = true },
+  SnacksDashboardIcon = { fg = c.blue }, SnacksDashboardDesc = { fg = c.fg2 }, SnacksDashboardFooter = { fg = c.comment },
+  BufferLineOffsetOpencode = { fg = c.black, bg = c.magenta, bold = true },
+  BufferLineOffsetExplorer = { fg = c.black, bg = c.blue, bold = true },
+  WhichKey = { fg = c.yellow, bold = true }, WhichKeyGroup = { fg = c.blue }, WhichKeyDesc = { fg = c.fg2 },
+  WhichKeySeparator = { fg = c.dim }, WhichKeyBorder = { fg = c.dim }, WhichKeyTitle = { fg = c.black, bg = c.yellow, bold = true },
+}) do vim.api.nvim_set_hl(0, name, spec) end
+for i, col in ipairs({ "#b3b3b3", c.red, c.green, c.yellow, c.blue, c.magenta, c.cyan, c.fg2,
+  "#cccccc", "#ffc4bd", "#95ff98", c.yellow2, "#c8e6ff", "#ffcdf7", "#56fff3", c.fg }) do
+  vim.g["terminal_color_" .. (i - 1)] = col
+end

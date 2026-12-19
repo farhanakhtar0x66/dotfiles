@@ -1,93 +1,76 @@
 "$schema" = 'https://starship.rs/config-schema.json'
-# Minimal, high-contrast, single line. Only shows what is relevant to the cwd.
-add_newline = false
+# One line of rounded pills (badge + text), same style as the bar and tmux. Path never shortened.
+add_newline = true
 command_timeout = 300
 scan_timeout = 10
 palette = "zacess"
-
-format = """
-$directory\
-$git_branch\
-$git_state\
-$git_status\
-$python\
-$nodejs\
-$bun\
-$rust\
-$golang\
-$c\
-$java\
-$cmd_duration\
-$jobs\
-$character"""
+format = "$directory$git_branch$git_state$git_status$python$rust$zig$c$nodejs$golang$java$bun$cmd_duration$jobs$character"
 
 [directory]
-style = "bold blue"
+truncation_length = 0
+truncate_to_repo = false
+home_symbol = "~"
 read_only = " 󰌾"
-read_only_style = "red"
-truncation_length = 3
-truncation_symbol = "…/"
-format = "[$path]($style)[$read_only]($read_only_style) "
+style = "bold fg:white bg:surface"
+before_repo_root_style = "fg:subtle bg:surface"
+repo_root_style = "bold fg:yellow bg:surface"
+read_only_style = "fg:red bg:surface"
+format = "[](fg:blue)[󰉋 ](fg:black bg:blue)[ $path]($style)[$read_only]($read_only_style)[ ](fg:surface)"
+repo_root_format = "[](fg:blue)[ ](fg:black bg:blue)[ $before_root_path]($before_repo_root_style)[$repo_root]($repo_root_style)[$path]($style)[$read_only]($read_only_style)[ ](fg:surface)"
 
 [git_branch]
-symbol = " "
-style = "bold magenta"
-format = "[$symbol$branch]($style) "
+format = '[](fg:magenta)[ ](fg:black bg:magenta)[ $branch](bold fg:white bg:surface)[ ](fg:surface)'
 
 [git_state]
-style = "bold yellow"
-format = '[\($state( $progress_current/$progress_total)\)]($style) '
+format = '[](fg:red)[ ](fg:black bg:red)[ $state( $progress_current/$progress_total)](fg:white bg:surface)[ ](fg:surface)'
 
 [git_status]
-style = "yellow"
-format = '([$all_status$ahead_behind]($style) )'
 ignore_submodules = true
+conflicted = "✖$count "
+ahead = "⇡$count "
+behind = "⇣$count "
+diverged = "⇡$ahead_count⇣$behind_count "
+untracked = "?$count "
+stashed = "≡$count "
+modified = "✚$count "
+staged = "●$count "
+renamed = "»$count "
+deleted = "✘$count "
+format = '([](fg:yellow)[󰊢 ](fg:black bg:yellow)[ $all_status$ahead_behind](fg:white bg:surface)[ ](fg:surface))'
 
 [python]
-symbol = " "
-style = "yellow"
-format = '[$symbol$version( \($virtualenv\))]($style) '
-
-[nodejs]
-symbol = " "
-style = "green"
-format = "[$symbol$version]($style) "
-
-[bun]
-symbol = " "
-style = "bright-white"
-format = "[$symbol$version]($style) "
+format = '[](fg:yellow)[ ](fg:black bg:yellow)[ $version( \($virtualenv\))](fg:white bg:surface)[ ](fg:surface)'
 
 [rust]
-symbol = " "
-style = "red"
-format = "[$symbol$version]($style) "
+format = '[](fg:red)[ ](fg:black bg:red)[ $version](fg:white bg:surface)[ ](fg:surface)'
 
-[golang]
-symbol = " "
-style = "cyan"
-format = "[$symbol$version]($style) "
+[zig]
+format = '[](fg:yellow)[ ](fg:black bg:yellow)[ $version](fg:white bg:surface)[ ](fg:surface)'
 
 [c]
-symbol = " "
-style = "blue"
-format = "[$symbol$version]($style) "
+format = '[](fg:blue)[ ](fg:black bg:blue)[ c](fg:white bg:surface)[ ](fg:surface)'
+
+[nodejs]
+format = '[](fg:green)[ ](fg:black bg:green)[ $version](fg:white bg:surface)[ ](fg:surface)'
+
+[golang]
+format = '[](fg:cyan)[ ](fg:black bg:cyan)[ $version](fg:white bg:surface)[ ](fg:surface)'
 
 [java]
-symbol = " "
-style = "red"
-format = "[$symbol$version]($style) "
+format = '[](fg:red)[ ](fg:black bg:red)[ $version](fg:white bg:surface)[ ](fg:surface)'
+
+[bun]
+format = '[](fg:white)[ ](fg:black bg:white)[ $version](fg:white bg:surface)[ ](fg:surface)'
 
 [cmd_duration]
 min_time = 2000
-style = "muted"
-format = "[ $duration]($style) "
 show_notifications = true
 min_time_to_notify = 45000
+format = '[](fg:cyan)[󱦟 ](fg:black bg:cyan)[ $duration](fg:white bg:surface)[ ](fg:surface)'
 
 [jobs]
 symbol = "✦"
-style = "cyan"
+format = '[](fg:magenta)[$symbol ](fg:black bg:magenta)[ $number](fg:white bg:surface)[ ](fg:surface)'
 
 [character]
 success_symbol = "[❯](bold green)"
@@ -95,9 +78,9 @@ error_symbol = "[❯](bold red)"
 vimcmd_symbol = "[❮](bold yellow)"
 
 [palettes.zacess]
-# Zacess High Contrast Dark
 black = "#000000"
-muted = "#8a8a8a"
+surface = "#1c1c1c"
+subtle = "#a0a0a0"
 white = "#ffffff"
 red = "#ff9e94"
 green = "#26f444"
@@ -105,4 +88,3 @@ yellow = "#f5c400"
 blue = "#8fd0ff"
 magenta = "#f2a6ff"
 cyan = "#00f4e0"
-bright-white = "#ffffff"

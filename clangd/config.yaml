@@ -1,0 +1,17 @@
+# Global clangd defaults for single files (CP, scripts); projects add compile_commands.json.
+CompileFlags:
+  Add: [-Wall, -Wextra]
+Diagnostics:
+  UnusedIncludes: None
+InlayHints:
+  Enabled: Yes
+---
+If:
+  PathMatch: .*\.(cpp|cc|cxx|hpp|hh|h)
+CompileFlags:
+  Add: [-xc++, -std=c++23, -I/Users/farhan/.config/nvim/cp/include]
+---
+If:
+  PathMatch: .*\.c
+CompileFlags:
+  Add: [-std=c2x]

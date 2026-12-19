@@ -1,20 +1,14 @@
-#!/usr/bin/env bash
-# Volume plugin
-CONFIG_DIR="${CONFIG_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/sketchybar}"
-source "$CONFIG_DIR/colors.sh"
-handle_hover
-if [ "$SENDER" = "volume_change" ]; then
-    sketchybar --set "$NAME" label="$INFO%"
-elif [ "$SENDER" = "mouse.scrolled" ]; then
-    # Adjust output volume in 5% increments and keep it within macOS limits.
-    CURRENT=$(osascript -e 'output volume of (get volume settings)')
-    if [ "${SCROLL_DELTA:-0}" -gt 0 ]; then
-        NEW=$((CURRENT + 5))
-    else
-        NEW=$((CURRENT - 5))
-    fi
-
-    [ "$NEW" -gt 100 ] && NEW=100
-    [ "$NEW" -lt 0 ] && NEW=0
-    osascript -e "set volume output volume $NEW"
-fi
+#!/bin/zsh -f
+source "${CONFIG_DIR:-$HOME/.config/sketchybar}/colors.sh"; handle_hover
+paint() {
+  local i=vol_high; (( $1 == 0 )) && i=vol_mute || { (( $1 < 34 )) && i=vol_low || { (( $1 < 67 )) && i=vol_med } }
+  sketchybar --set $NAME icon.background.image=$ICONS/$i.png label="$1%"
+}
+case $SENDER in
+  volume_change) paint $INFO ;;
+  mouse.scrolled)
+    v=$(osascript -e 'output volume of (get volume settings)')
+    (( v += ${SCROLL_DELTA:-0} > 0 ? 5 : -5, v = v > 100 ? 100 : v < 0 ? 0 : v ))
+    osascript -e "set volume output volume $v" ;;
+  *) paint $(osascript -e 'output volume of (get volume settings)') ;;
+esac

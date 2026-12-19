@@ -9,7 +9,7 @@
  * Rebuilt from the original binary's behaviour: toggle goes to max when current
  * brightness is below 98%, otherwise back to indoor.
  *
- * Build:  clang -O2 -o ~/.local/bin/rawmax rawmax.c -framework CoreGraphics
+ * Build:  clang -O2 -o ~/.extra/bin/rawmax rawmax.c -framework CoreGraphics
  * DisplayServices is a private framework, so it is loaded at runtime with dlopen:
  * if a future macOS removes it, rawmax says so instead of failing to launch.
  */

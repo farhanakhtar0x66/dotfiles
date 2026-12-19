@@ -1,0 +1,3 @@
+# ~/.zshenv — the only dotfile kept in ~ (see ~/.config/home/RULE.md).
+export ZDOTDIR="$HOME/.config/zsh"
+. "$HOME/.config/home/env.sh"

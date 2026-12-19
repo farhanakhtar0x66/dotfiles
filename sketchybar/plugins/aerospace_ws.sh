@@ -1,87 +1,69 @@
 #!/bin/zsh -f
-# Workspace pills. Two paths, so a workspace switch never waits on a window query:
-#   aerospace_workspace_change → repaint from cached icons (no aerospace call before painting)
-#   anything else (windows opened/closed/moved, app switched, startup) → debounced icon refresh
-CONFIG_DIR="${CONFIG_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/sketchybar}"
-source "$CONFIG_DIR/colors.sh"
-source "$CONFIG_DIR/helpers/app_icon.sh"
+# Workspace pills. A workspace switch repaints from cache immediately (no aerospace query
+# first); window changes refresh the app list, debounced and one at a time.
+source "${CONFIG_DIR:-$HOME/.config/sketchybar}/colors.sh"
+source $CONFIG_DIR/helpers/app_icon.sh
 zmodload zsh/zselect
+KEEP=5                                       # 1-5 always shown; 6-9 while focused or in use
+ST=${TMPDIR:-/tmp}/sketchybar-ws; mkdir -p $ST
+FOCUS=$ST/focus APPS=$ST/apps LOCK=$ST/lock DIRTY=$ST/dirty
 
-COUNT=9
-PERMANENT=5                     # 1-5 always shown; 6-9 only while focused or holding windows
-STATE=${TMPDIR:-/tmp}/sketchybar-ws
-[[ -d $STATE ]] || mkdir -p $STATE
-FOCUS=$STATE/focus ICONS=$STATE/icons LOCK=$STATE/lock DIRTY=$STATE/dirty
-
-# Paint all pills from the focus + icon caches. $1=1 → animate.
-paint() {
-  local focused sid label vis l
-  local -A icons
-  local -a a
-  read -r focused < $FOCUS 2>/dev/null
-  if [[ -r $ICONS ]]; then
-    while IFS= read -r l; do icons[${l%%$'\t'*}]=${l#*$'\t'}; done < $ICONS
-  fi
+paint() {   # $1=1 → animate
+  local f s i n l v; local -A apps; local -a a list
+  read -r f < $FOCUS 2>/dev/null
+  [[ -r $APPS ]] && while IFS=$'\t' read -r s l; do apps[$s]=$l; done < $APPS
   (( $1 )) && a=(--animate $WORKSPACE_CURVE $WORKSPACE_ANIMATION_FRAMES)
-  for sid in {1..$COUNT}; do
-    label=${icons[$sid]}
-    if [[ $sid == $focused ]]; then
-      a+=(--set space.$sid drawing=on icon=$sid icon.color=$ICON_DARK_COLOR
-          icon.background.color=$PEACH background.color=$SURFACE_COLOR
-          label="${label:-—}" label.color=$TEXT_COLOR label.width=dynamic)
+  for s in {1..9}; do
+    list=(${=apps[$s]}); n=$(( $#list < 4 ? $#list : 4 ))
+    if [[ $s == $f ]]; then
+      v=$( (( n )) && echo on || echo off )
+      a+=(--set space.$s.sp drawing=on --set space.$s drawing=on icon.background.color=$PEACH
+          icon.background.image=$ICONS/ws_${s}_dark.png --set space.$s.gl drawing=$v --set space.$s.gr drawing=$v
+          --set space.$s.pill background.color=$SURFACE_COLOR)
+      for i in 1 2 3 4; do
+        if (( i <= n )); then
+          l=$APP_ICONS/small/$list[i].png; [[ -f $l ]] || l=$APP_ICONS/small/default.png
+          a+=(--set space.$s.a$i drawing=on label.background.image=$l)
+        else a+=(--set space.$s.a$i drawing=off); fi
+      done
     else
-      if (( sid <= PERMANENT )) || [[ -n $label ]]; then vis=on; else vis=off; fi
-      a+=(--set space.$sid drawing=$vis icon=$sid icon.color=$TEXT_COLOR
-          icon.background.color=$SURFACE_COLOR background.color=0x00000000 label.width=0)
+      v=$( (( s <= KEEP || n )) && echo on || echo off )
+      a+=(--set space.$s.sp drawing=$v --set space.$s drawing=$v icon.background.color=$SURFACE_COLOR
+          icon.background.image=$ICONS/ws_${s}_light.png --set space.$s.gl drawing=off --set space.$s.gr drawing=off
+          --set space.$s.pill background.color=0x00000000)
+      for i in 1 2 3 4; do a+=(--set space.$s.a$i drawing=off); done
     fi
   done
   sketchybar $a
-  REPLY=$focused
 }
 
-# Re-read which apps live on which workspace (one aerospace call), then repaint.
-refresh_icons() {
-  local -a rows
-  local -A acc
-  local r ws app out prev
-  typeset -g changed
-  rows=(${(ou)${(f)"$(aerospace list-windows --all --format '%{workspace}|%{app-name}' 2>/dev/null)"}})
-  for r in $rows; do
-    ws=${r%%|*} app=${r#*|}
-    [[ $ws == [1-9] && -n $app ]] || continue
-    app_icon $app
-    acc[$ws]+="${acc[$ws]:+ }$REPLY"
+refresh() {   # one aerospace call → per-workspace app slugs; sets changed=1 if different
+  local r w out; local -A acc
+  for r in ${(ou)${(f)"$(aerospace list-windows --all --format '%{workspace}|%{app-name}' 2>/dev/null)"}}; do
+    w=${r%%|*}; [[ $w == [1-9] ]] || continue
+    app_icon "${r#*|}"; acc[$w]+="${acc[$w]:+ }${${REPLY#:}%:}"
   done
-  for ws in ${(ko)acc}; do out+="$ws"$'\t'"${acc[$ws]}"$'\n'; done
-  # Report whether anything changed: repainting unchanged pills without animation would
-  # snap them to their end state and cancel a workspace transition that is mid-flight.
+  for w in ${(ko)acc}; do out+="$w"$'\t'"${acc[$w]}"$'\n'; done
   changed=0
-  [[ -r $ICONS ]] && prev=$(<$ICONS)
-  [[ ${out%$'\n'} != "$prev" ]] && changed=1
-  (( changed )) && print -rn -- "$out" >| $ICONS
+  [[ ${out%$'\n'} != "$(<$APPS 2>/dev/null)" ]] && { changed=1; print -rn -- $out >| $APPS }
 }
+
+focused() { aerospace list-workspaces --focused 2>/dev/null }
 
 case $SENDER in
   aerospace_workspace_change)
-    print -r -- "${FOCUSED_WORKSPACE:-$(aerospace list-workspaces --focused 2>/dev/null)}" >| $FOCUS
-    paint 1
-    # Overlapping events can finish out of order: confirm against the truth once, off the hot path.
-    real=$(aerospace list-workspaces --focused 2>/dev/null)
-    if [[ -n $real && $real != $REPLY ]]; then print -r -- $real >| $FOCUS; paint 1; fi
-    ;;
+    print -r -- ${FOCUSED_WORKSPACE:-$(focused)} >| $FOCUS; paint 1
+    r=$(focused); [[ -n $r && $r != $(<$FOCUS) ]] && { print -r -- $r >| $FOCUS; paint 1 } ;;
+  forced|'')   # startup / reload: paint now, never behind the lock
+    print -r -- "$(focused)" >| $FOCUS; refresh; paint 0 ;;
   *)
-    # Only one refresher at a time; events arriving meanwhile just ask for one more pass.
-    stale=($LOCK(N/mm+1)); (( $#stale )) && rmdir $LOCK 2>/dev/null
-    if ! mkdir $LOCK 2>/dev/null; then : >| $DIRTY; exit 0; fi
-    [[ -s $FOCUS ]] || print -r -- "$(aerospace list-workspaces --focused 2>/dev/null)" >| $FOCUS
+    [[ -n $LOCK(#qN/mm+1) ]] && rmdir $LOCK
+    mkdir $LOCK 2>/dev/null || { : >| $DIRTY; exit 0 }
     while :; do
       rm -f $DIRTY
-      [[ $SENDER == space_windows_change ]] && zselect -t 8      # let aerospace settle (80ms)
-      refresh_icons
-      # Startup/forced always paints; otherwise only when the icons really changed.
-      if (( changed )) || [[ $SENDER == forced || -z $SENDER ]]; then paint 0; fi
+      [[ $SENDER == space_windows_change ]] && zselect -t 8
+      refresh; (( changed )) && paint 0
       [[ -e $DIRTY ]] || break
     done
-    rmdir $LOCK 2>/dev/null
-    ;;
+    rmdir $LOCK ;;
 esac

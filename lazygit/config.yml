@@ -1,0 +1,26 @@
+gui:
+  nerdFontsVersion: "3"
+  border: rounded
+  showBottomLine: false
+  showRandomTip: false
+  showCommandLog: false
+  theme:
+    activeBorderColor: ["#f5c400", bold]
+    inactiveBorderColor: ["#4a4a4a"]
+    searchingActiveBorderColor: ["#00f4e0", bold]
+    optionsTextColor: ["#8fd0ff"]
+    selectedLineBgColor: ["#0a2552"]
+    inactiveViewSelectedLineBgColor: ["#141414"]
+    cherryPickedCommitFgColor: ["#000000"]
+    cherryPickedCommitBgColor: ["#f2a6ff"]
+    unstagedChangesColor: ["#ff9e94"]
+    defaultFgColor: ["#ffffff"]
+git:
+  log:
+    showGraph: always
+os:
+  editPreset: nvim-remote
+notARepository: skip
+disableStartupPopups: true
+update:
+  method: never

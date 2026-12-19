@@ -1,0 +1,19 @@
+# Real entries allowed in ~. Any other hidden entry is moved into ~/.extra by `tidy`.
+Applications
+Desktop
+Documents
+Downloads
+Library
+Movies
+Music
+Pictures
+Public
+.config
+.extra
+.zshenv
+.CFUserTextEncoding
+.Trash
+.DS_Store
+.claude
+.claude.json
+.claude.json.backup

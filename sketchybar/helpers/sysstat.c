@@ -4,7 +4,7 @@
  * CPU is the busy share since the previous call (ticks kept in $TMPDIR/sysstat.ticks);
  * the very first call samples twice, 100ms apart. RAM = active + wired + compressed,
  * the same figure the bar showed before.
- * Build: clang -O2 -o ~/.local/bin/sysstat sysstat.c
+ * Build: clang -O2 -o ~/.extra/bin/sysstat sysstat.c
  */
 #include <mach/mach.h>
 #include <stdio.h>

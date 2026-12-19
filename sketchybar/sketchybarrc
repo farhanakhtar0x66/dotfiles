@@ -1,69 +1,82 @@
 #!/usr/bin/env bash
-
-# config directory
-CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/sketchybar"
-export CONFIG_DIR
+# Sticky translucent bar, 38pt (hides the 13" Air notch). Pills: 30pt; badges are images.
+export CONFIG_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/sketchybar"
 source "$CONFIG_DIR/colors.sh"
+P="$CONFIG_DIR/plugins"
+H="mouse.entered mouse.exited"
 
-# Bar geometry
-# Bar geometry: sticky — full width, flush with the screen edge, no rounding.
-# 38pt is taller than the 13" MacBook Air notch strip (37.5pt), so it hides the notch;
-# notch_width keeps items clear of the camera cutout. Translucent over a blur.
-sketchybar --bar \
-  position=top \
-  height=38 \
-  y_offset=0 \
-  margin=0 \
-  corner_radius=0 \
-  color="$BAR_COLOR" \
-  border_width=0 \
-  blur_radius=20 \
-  shadow=off \
-  sticky=on \
-  padding_left=10 \
-  padding_right=10 \
-  notch_width=208
-
-# Shared item defaults
-sketchybar --default \
-  background.height=30 \
-  background.color="$SURFACE_COLOR" \
-  background.corner_radius=10 \
-  background.padding_left=4 \
-  background.padding_right=4 \
-  icon.padding_left=10 \
-  icon.padding_right=10 \
-  icon.background.height=30 \
-  icon.background.corner_radius=10 \
-  label.padding_left=10 \
-  label.padding_right=10 \
-  icon.font="$FONT_DISPLAY" \
-  label.font="$FONT_TEXT"
-
-# Load items in their left-to-right order
-ITEMS=(
-  workspaces
-  front_app
-  media
-  network
-  ram
-  cpu
-  volume
-  battery
-  clock
-)
-
-for item in "${ITEMS[@]}"; do
-  source "$CONFIG_DIR/items/$item.sh"
-done
-
-# Refresh immediately after all items are registered
-# Now-playing listener (event-driven, no polling). Restarted on every reload via a pid file.
-PIDFILE="${TMPDIR:-/tmp}/sketchybar.media_stream.pid"
-if [ -r "$PIDFILE" ]; then
-  pkill -P "$(<"$PIDFILE")" 2>/dev/null
-  kill "$(<"$PIDFILE")" 2>/dev/null
+if [ ! -f "$APP_ICONS/small/default.png" ] && command -v uv >/dev/null; then
+  uv run -q --with pillow --with fonttools python "$CONFIG_DIR/helpers/render_icons.py" "$ICONS" "$APP_ICONS" >/dev/null 2>&1
 fi
+
+sketchybar --bar position=top height=38 y_offset=0 margin=0 corner_radius=0 color=$BAR_COLOR \
+             border_width=0 blur_radius=20 shadow=off sticky=on padding_left=10 padding_right=10 notch_width=208 \
+           --default background.height=$PILL background.color=$SURFACE_COLOR background.corner_radius=10 \
+             background.padding_left=4 background.padding_right=4 icon.padding_left=0 icon.padding_right=0 \
+             icon.font="$FONT_TEXT" label.font="$FONT_TEXT" icon.color=$TEXT_COLOR label.color=$TEXT_COLOR \
+             icon.y_offset=$TEXT_Y label.y_offset=$TEXT_Y \
+             label.padding_left=$TEXT_PAD label.padding_right=$((TEXT_PAD + 1))
+
+# ── workspaces: [sp] [number badge][gl][a1..a4][gr] — the bracket draws the pill ─────
+for sid in {1..9}; do
+  vis=$([ $sid -le 5 ] && echo on || echo off)
+  gap="icon.drawing=off label= label.padding_left=0 label.padding_right=0 padding_left=0 padding_right=0 \
+       background.padding_left=0 background.padding_right=0 background.drawing=off"
+  click="aerospace workspace $sid"
+  sketchybar --add item space.$sid.sp left --set space.$sid.sp drawing=$vis label.width=8 $gap \
+             --add item space.$sid left --set space.$sid drawing=$vis icon= icon.width=$WS_BADGE \
+               icon.y_offset=0 icon.background.drawing=on icon.background.height=$PILL icon.background.corner_radius=10 \
+               icon.background.color=$SURFACE_COLOR icon.background.image="$ICONS/ws_${sid}_light.png" \
+               icon.background.image.scale=0.5 icon.background.image.drawing=on label.drawing=off \
+               background.drawing=off padding_left=0 padding_right=0 background.padding_left=0 background.padding_right=0 \
+               click_script="aerospace workspace $sid" \
+             --add item space.$sid.gl left --set space.$sid.gl drawing=off label.width=3 $gap click_script="$click"
+  members=(space.$sid space.$sid.gl)
+  for a in 1 2 3 4; do
+    sketchybar --add item space.$sid.a$a left --set space.$sid.a$a drawing=off label.width=26 $gap click_script="$click" \
+               label.y_offset=0 label.background.drawing=on label.background.color=0x00000000 \
+               label.background.height=$PILL label.background.image.scale=0.5 label.background.image.drawing=on
+    members+=(space.$sid.a$a)
+  done
+  sketchybar --add item space.$sid.gr left --set space.$sid.gr drawing=off label.width=3 $gap click_script="$click" \
+             --add bracket space.$sid.pill "${members[@]}" space.$sid.gr \
+             --set space.$sid.pill background.drawing=on background.color=0x00000000 \
+               background.height=$PILL background.corner_radius=10
+done
+sketchybar --add event aerospace_workspace_change --add event space_windows_change \
+           --set space.1 script="$P/aerospace_ws.sh" \
+           --subscribe space.1 aerospace_workspace_change space_windows_change front_app_switched
+
+# ── centre: cpu · ram · front app (text, then badge) ────────────────────────────────
+text_left="icon.padding_left=$TEXT_PAD icon.padding_right=$((TEXT_PAD + 1))"
+# "q" items stack leftwards from the notch: added app, ram, cpu → shown cpu · ram · app
+sketchybar --add item front_app q --set front_app $(badge_args label "$APP_ICONS/default.png") \
+             label.background.color=$BLUE icon= $text_left script="$P/front_app.sh" \
+           --subscribe front_app front_app_switched $H \
+           --add item ram q --set ram $(badge_args label "$ICONS/ram.png") label.background.color=$GREEN \
+             icon=-- $text_left script="$P/hover.sh" --subscribe ram $H \
+           --add item cpu q --set cpu $(badge_args label "$ICONS/cpu.png") label.background.color=$MAUVE \
+             icon=-- $text_left update_freq=2 script="$P/cpu.sh" --subscribe cpu $H
+
+# ── right side and centre-right: badge, then text ───────────────────────────────────
+badge_item() {   # name position png colour script events...
+  local n=$1 pos=$2 png=$3 col=$4 sc=$5; shift 5
+  sketchybar --add item $n $pos --set $n $(badge_args icon "$ICONS/$png.png") \
+             icon.background.color=$col script="$P/$sc" --subscribe $n $H "$@"
+}
+badge_item media e music $INACTIVE_COLOR media.sh system_woke
+sketchybar --set media scroll_texts=on label.max_chars=15 click_script="$P/media_click.sh"
+badge_item network e wifi $SAPPHIRE network.sh
+sketchybar --set network update_freq=2 label=--
+badge_item volume right vol_high $SAPPHIRE volume.sh volume_change mouse.scrolled
+badge_item battery right bat_100 $GREEN battery.sh battery power_source_change system_woke
+sketchybar --set battery update_freq=120 label=--
+badge_item clock right clock $MAUVE clock.sh
+sketchybar --set clock update_freq=10
+
+# now-playing listener (event-driven); restarted on every reload
+PIDFILE="${TMPDIR:-/tmp}/sketchybar.media_stream.pid"
+[ -r "$PIDFILE" ] && { pkill -P "$(<"$PIDFILE")" 2>/dev/null; kill "$(<"$PIDFILE")" 2>/dev/null; }
 nohup "$CONFIG_DIR/helpers/media_stream.sh" >/dev/null 2>&1 &
 echo $! > "$PIDFILE"
 

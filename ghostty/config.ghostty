@@ -29,7 +29,7 @@ palette = 14=#56fff3
 palette = 15=#ffffff
 
 # ── Window ─────────────────────────────────────────────
-background-opacity = 0.82
+background-opacity = 0.62
 background-blur = 20
 window-padding-x = 10
 window-padding-y = 8
@@ -41,8 +41,12 @@ unfocused-split-opacity = 0.85
 # ── Behaviour ──────────────────────────────────────────
 cursor-style = block
 cursor-style-blink = false
-shell-integration-features = no-cursor
+shell-integration-features = no-cursor,sudo,title
+# left option acts as alt (alt-arrows, alt-b/f in zsh and nvim)
+macos-option-as-alt = left
 mouse-hide-while-typing = true
 scrollbar = never
 copy-on-select = clipboard
 confirm-close-surface = false
+window-save-state = never
+auto-update = check

@@ -1,0 +1,92 @@
+#!/bin/zsh -f
+# tidy — keep ~ clean. Every hidden entry not in ./allow moves into ~/.extra: to its
+# variable's place (env.sh) if it has one, else ~/.extra/home/<name>; ~/.<name> becomes
+# a hidden symlink so apps that hard-code the path keep working.
+#   tidy | tidy -n (dry run) | tidy --auto (watcher) | tidy --undo
+emulate -L zsh
+setopt extended_glob null_glob
+HERE=${0:a:h}; source $HERE/env.sh
+DRY=0 AUTO=0
+case $1 in -n) DRY=1 ;; --auto) AUTO=1 ;; --undo) UNDO=1 ;; esac
+JOURNAL=$XDG_STATE_HOME/tidy/journal ATTIC=$EXTRA/attic/$(date +%F)
+mkdir -p ${JOURNAL:h} $EXTRA/home
+say()  { (( AUTO )) || print -P -- "$@" }
+note() { print -r -- "$1	$2" >> $JOURNAL }
+
+if (( UNDO )); then
+  tail -r $JOURNAL 2>/dev/null | while IFS=$'\t' read -r src dst; do
+    [[ -L $src ]] && rm $src
+    [[ -e $dst && ! -e $src ]] && mv $dst $src && print "restored $src"
+  done
+  mv $JOURNAL $JOURNAL.undone.$(date +%s) 2>/dev/null; exit 0
+fi
+
+typeset -A DEST=(
+  .cache $XDG_CACHE_HOME  .local $EXTRA/local  .cargo $CARGO_HOME  .rustup $RUSTUP_HOME
+  .gradle $GRADLE_USER_HOME  .android $ANDROID_USER_HOME  .pub-cache $PUB_CACHE
+  .docker $DOCKER_CONFIG  .codex $CODEX_HOME  .npm $NPM_CONFIG_CACHE  .go $GOPATH
+  .bun $BUN_INSTALL  .colima $COLIMA_HOME  .gitconfig $XDG_CONFIG_HOME/git/config
+  .npmrc $NPM_CONFIG_USERCONFIG  .lesshst $LESSHISTFILE  .python_history $PYTHON_HISTORY
+  .node_repl_history $NODE_REPL_HISTORY  .sqlite_history $SQLITE_HISTORY
+)
+typeset -a JUNK=(.zsh_sessions .zsh_history .bash_history .bash_sessions .viminfo
+  .dart-tool .dartServer .thumbnails .emulator_console_auth_token .homebrew)
+typeset -a allow=(${(f)"$(grep -v '^#' $HERE/allow)"})
+
+# ~/.extra/local maps ~/.local's layout onto the XDG dirs
+mkdir -p $XDG_BIN_HOME $XDG_DATA_HOME $XDG_STATE_HOME $EXTRA/lib $EXTRA/local
+for d in bin:$XDG_BIN_HOME share:$XDG_DATA_HOME state:$XDG_STATE_HOME lib:$EXTRA/lib; do
+  [[ -e $EXTRA/local/${d%%:*} ]] || ln -s ${d#*:} $EXTRA/local/${d%%:*}
+done
+
+merge() {   # move SRC's children into DST, recursing into shared dirs; clashes → attic
+  local c t
+  for c in $1/*(DN); do
+    t=$2/${c:t}
+    if [[ ${c:t} == .DS_Store ]]; then rm -f $c
+    elif [[ ! -e $t && ! -L $t ]]; then mv $c $t && note $c $t
+    elif [[ -d $c && ! -L $c && -d $t ]]; then merge $c $t
+    else mkdir -p $ATTIC/clash${1#$HOME}; mv $c $ATTIC/clash${1#$HOME}/
+    fi
+  done
+  rmdir $1 2>/dev/null
+}
+
+for e in $HOME/.*(DN:t); do
+  (( ${allow[(Ie)$e]} )) && continue
+  src=$HOME/$e
+  if (( ${JUNK[(Ie)$e]} )) || [[ $e == .zcompdump* ]]; then
+    (( DRY )) && say "would sweep ~/$e" || { mkdir -p $ATTIC; mv $src $ATTIC/; say "swept ~/$e" }
+    continue
+  fi
+  dst=${DEST[$e]:-$EXTRA/home/${e#.}}
+  if [[ -L $src && ${$(readlink $src):A} == ($EXTRA|$XDG_CONFIG_HOME)/* ]]; then
+    chflags -h hidden $src; continue
+  fi
+  (( DRY )) && { say "would move ~/$e → ${dst/#$HOME/~}"; continue }
+  if [[ -L $src ]]; then rm $src
+  else
+    mkdir -p ${dst:h}
+    if [[ -d $src && -d $dst ]]; then merge $src $dst
+    elif [[ -e $dst ]]; then mkdir -p $ATTIC; mv $dst $ATTIC/${dst:t}.older; mv $src $dst
+    else mv $src $dst
+    fi
+    [[ -e $src ]] && { say "%F{red}could not empty%f ~/$e"; continue }
+  fi
+  ln -s $dst $src && chflags -h hidden $src && note $src $dst
+  say "%F{green}moved%f ~/$e → ${dst/#$HOME/~}"
+done
+(( DRY )) || rm -f $HOME/.DS_Store
+
+# visible non-default folders: report only
+typeset -a strays=($HOME/[^.]*(N:t))
+strays=(${strays:|allow})
+if (( AUTO )); then
+  seen=$XDG_STATE_HOME/tidy/reported
+  fresh=$(comm -23 <(print -l $strays | sort) <(sort $seen 2>/dev/null))
+  print -l $strays | sort >| $seen
+  [[ -n $fresh ]] && osascript -e "display notification \"${${(f)fresh}// /, }\" with title \"Clean home\" subtitle \"New folder in ~\"" &>/dev/null
+elif (( $#strays )); then
+  say "\nvisible folders that aren't macOS defaults (left alone): ${(j:, :)strays}"
+fi
+exit 0

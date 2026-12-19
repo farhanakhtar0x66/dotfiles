@@ -1,0 +1,81 @@
+{
+ "Fast IO": {
+  "prefix": "fastio",
+  "body": [
+   "ios::sync_with_stdio(false);",
+   "cin.tie(nullptr);"
+  ]
+ },
+ "DSU": {
+  "prefix": "dsu",
+  "body": [
+   "struct DSU {",
+   "    vector<int> p, sz;",
+   "    DSU(int n) : p(n), sz(n, 1) { iota(p.begin(), p.end(), 0); }",
+   "    int find(int x) { return p[x] == x ? x : p[x] = find(p[x]); }",
+   "    bool unite(int a, int b) {",
+   "        a = find(a), b = find(b);",
+   "        if (a == b) return false;",
+   "        if (sz[a] < sz[b]) swap(a, b);",
+   "        p[b] = a, sz[a] += sz[b];",
+   "        return true;",
+   "    }",
+   "    bool same(int a, int b) { return find(a) == find(b); }",
+   "    int size(int x) { return sz[find(x)]; }",
+   "};"
+  ]
+ },
+ "Segment tree": {
+  "prefix": "segtree",
+  "body": [
+   "template <class T, class F> struct SegTree {",
+   "    int n; vector<T> t; T id; F op;",
+   "    SegTree(int n, T id, F op) : n(n), t(2 * n, id), id(id), op(op) {}",
+   "    void set(int i, T v) { for (t[i += n] = v; i >>= 1;) t[i] = op(t[2 * i], t[2 * i + 1]); }",
+   "    T query(int l, int r) {",
+   "        T a = id, b = id;",
+   "        for (l += n, r += n; l < r; l >>= 1, r >>= 1) {",
+   "            if (l & 1) a = op(a, t[l++]);",
+   "            if (r & 1) b = op(t[--r], b);",
+   "        }",
+   "        return op(a, b);",
+   "    }",
+   "};",
+   "// SegTree st(n, 0LL, [](ll a, ll b) { return a + b; });"
+  ]
+ },
+ "Binary lifting": {
+  "prefix": "binlift",
+  "body": [
+   "struct LCA {",
+   "    int LOG; vector<vector<int>> up; vector<int> dep;",
+   "    LCA(const vector<vector<int>>& g, int root = 0) {",
+   "        int n = g.size(); LOG = __lg(max(n, 1)) + 1;",
+   "        up.assign(LOG, vector<int>(n, root)); dep.assign(n, 0);",
+   "        vector<int> st{root}, seen(n); seen[root] = 1;",
+   "        while (!st.empty()) {",
+   "            int v = st.back(); st.pop_back();",
+   "            for (int u : g[v]) if (!seen[u]) { seen[u] = 1; up[0][u] = v; dep[u] = dep[v] + 1; st.push_back(u); }",
+   "        }",
+   "        for (int k = 1; k < LOG; k++) for (int v = 0; v < n; v++) up[k][v] = up[k - 1][up[k - 1][v]];",
+   "    }",
+   "    int kth(int v, int k) { for (int i = 0; i < LOG; i++) if (k >> i & 1) v = up[i][v]; return v; }",
+   "    int lca(int a, int b) {",
+   "        if (dep[a] < dep[b]) swap(a, b);",
+   "        a = kth(a, dep[a] - dep[b]);",
+   "        if (a == b) return a;",
+   "        for (int k = LOG - 1; k >= 0; k--) if (up[k][a] != up[k][b]) a = up[k][a], b = up[k][b];",
+   "        return up[0][a];",
+   "    }",
+   "    int dist(int a, int b) { return dep[a] + dep[b] - 2 * dep[lca(a, b)]; }",
+   "};"
+  ]
+ },
+ "Modular power": {
+  "prefix": "mint",
+  "body": [
+   "constexpr ll MOD = ${1:998244353};",
+   "ll power(ll b, ll e, ll m = MOD) { ll r = 1; b %= m; for (; e; e >>= 1, b = b * b % m) if (e & 1) r = r * b % m; return r; }"
+  ]
+ }
+}
