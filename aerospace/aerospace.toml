@@ -6,6 +6,7 @@ auto-reload-config = true
 after-startup-command = [
   'exec-and-forget sketchybar',
   'exec-and-forget ~/.config/borders/bordersrc',
+  'exec-and-forget open -g ~/Applications/Selene.app',   # live wallpaper
 ]
 
 # Tell the bar which workspace is focused (workspaces.sh reads FOCUSED_WORKSPACE).

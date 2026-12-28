@@ -15,3 +15,6 @@
 # Tmux plugins (dynamically managed by TPM)
 tmux/plugins/*
 !tmux/plugins/.gitkeep
+
+# Built app
+selene/Selene.app

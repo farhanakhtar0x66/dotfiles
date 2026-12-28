@@ -46,6 +46,8 @@ link() {   # src dst: back up anything else that's there, then symlink
 if [[ ${1:-} == --uninstall ]]; then
   for l in "${LINKS[@]}"; do d=${l#*:}; [[ -L $d && $(readlink "$d") == "$REPO"/* ]] && rm "$d" && ok "removed $d"; done
   for p in "$REPO"/home/launchd/*.plist; do n=$(basename "$p" .plist); launchctl bootout "gui/$(id -u)/$n" 2>/dev/null || true; rm -f "$HOME/Library/LaunchAgents/$n.plist"; done
+  pkill -x Selene || true; "$HOME/Applications/Selene.app/Contents/MacOS/Selene" --restore-wallpaper 2>/dev/null || true
+  rm -rf "$HOME/Applications/Selene.app"
   exit 0
 fi
 
@@ -73,6 +75,12 @@ info "helpers"
 mkdir -p "$HOME/.extra/bin"
 clang -O2 -o "$HOME/.extra/bin/rawmax" "$REPO/brightness/rawmax.c" -framework CoreGraphics && ok rawmax
 clang -O2 -o "$HOME/.extra/bin/sysstat" "$REPO/sketchybar/helpers/sysstat.c" && ok sysstat
+SELENE="$HOME/Applications/Selene.app"   # live wallpaper; rebuilt only when its source changed
+if [[ ! -d $SELENE || -n $(find "$REPO/selene" -name '*.swift' -newer "$SELENE/Contents/MacOS/Selene" -o -name build.sh -newer "$SELENE/Contents/MacOS/Selene") ]]; then
+  "$REPO/selene/build.sh" "$HOME/Applications" >/dev/null && ok "selene wallpaper"
+  pkill -x Selene && sleep 1 || true
+fi
+pgrep -xq Selene || open -g "$SELENE"   # opening a running copy would pop up its gallery
 uv run -q --with pillow --with fonttools python "$REPO/sketchybar/helpers/render_icons.py" \
   "$REPO/sketchybar/icons" "$HOME/.extra/cache/sketchybar/apps" && ok "bar icons"
 [[ -d $CFG/tmux/plugins/tpm ]] || git clone -q https://github.com/tmux-plugins/tpm "$CFG/tmux/plugins/tpm"

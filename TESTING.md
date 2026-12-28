@@ -30,5 +30,9 @@ Check: `:checkhealth vim.lsp opencode`, `:Lazy profile`.
 ## Bar
 `sketchybar --reload`, switch workspaces (`Alt-1`…`Alt-9`), scroll the volume pill.
 
+## Wallpaper
+Moon icon in the menu bar → **Choose World…** · open a window over the globe and it pauses · lock (`Ctrl-Cmd-Q`): same
+world, colour and pixel size; unlock and it starts turning from that frame (**Match Lock Screen** turns this off).
+
 ## OpenCode
 `opencode run "what are your rules about comments?"` should quote `opencode/AGENTS.md`.
